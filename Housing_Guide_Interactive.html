@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Housing Assistance Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:   #0D2137;
+    --teal:   #028090;
+    --mint:   #02C39A;
+    --gold:   #F4A261;
+    --red:    #D64045;
+    --white:  #FFFFFF;
+    --offwht: #F0F8FA;
+    --gray:   #5A7A8A;
+    --ltblue: #E0F4F8;
+  }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--navy);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--navy);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── SHELL ─────────────────────────────────────────── */
+  #shell {
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+
+  /* progress bar */
+  #prog-wrap {
+    height: 4px; background: rgba(255,255,255,0.12);
+    position: relative; z-index: 10; flex-shrink: 0;
+  }
+  #prog-bar {
+    height: 100%; background: var(--mint);
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* slide viewport */
+  #viewport {
+    flex: 1; position: relative; overflow: hidden;
+  }
+
+  /* ── SLIDES ─────────────────────────────────────────── */
+  .slide {
+    position: absolute; inset: 0;
+    opacity: 0; pointer-events: none;
+    transform: translateX(60px);
+    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(.4,0,.2,1);
+    overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column;
+  }
+  .slide.active {
+    opacity: 1; pointer-events: all; transform: translateX(0);
+  }
+  .slide.exit {
+    opacity: 0; transform: translateX(-60px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  /* ── NAV ─────────────────────────────────────────────── */
+  #nav {
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 20px;
+    background: rgba(13,33,55,0.95);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    z-index: 10;
+  }
+  #slide-counter { color: rgba(255,255,255,0.5); font-size: 13px; font-family: 'Syne', sans-serif; }
+  .nav-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: white; border-radius: 999px;
+    padding: 8px 22px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'Syne', sans-serif; letter-spacing: 0.3px;
+  }
+  .nav-btn:hover { background: var(--mint); border-color: var(--mint); color: var(--navy); }
+  .nav-btn:disabled { opacity: 0.25; cursor: default; }
+  .nav-btn:disabled:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.18); color: white; }
+
+  /* dot nav */
+  #dots { display: flex; gap: 6px; }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    cursor: pointer; transition: all 0.3s;
+  }
+  .dot.on { background: var(--mint); transform: scale(1.3); }
+
+  /* ── SHARED ELEMENTS ─────────────────────────────────── */
+  .slide-header {
+    padding: 28px 28px 0;
+    font-family: 'Syne', sans-serif;
+  }
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .tag-teal  { background: var(--teal);  color: white; }
+  .tag-mint  { background: var(--mint);  color: var(--navy); }
+  .tag-gold  { background: var(--gold);  color: var(--navy); }
+  .tag-red   { background: var(--red);   color: white; }
+  .tag-navy  { background: var(--navy);  color: white; border: 1px solid rgba(255,255,255,.2); }
+
+  h1.headline {
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 800; line-height: 1.1;
+    font-family: 'Syne', sans-serif;
+  }
+  h2.section-title {
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 700; line-height: 1.2;
+    font-family: 'Syne', sans-serif;
+  }
+  .body-text { font-size: 15px; line-height: 1.65; color: var(--gray); }
+
+  .card {
+    background: white; border-radius: 16px;
+    padding: 20px; box-shadow: 0 4px 24px rgba(13,33,55,0.09);
+    border: 1px solid rgba(2,128,144,0.12);
+  }
+  .card-label {
+    font-family: 'Syne', sans-serif; font-size: 11px;
+    font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 6px;
+  }
+  .card-value {
+    font-family: 'Syne', sans-serif; font-size: 20px;
+    font-weight: 700; color: var(--navy);
+  }
+  .card-note { font-size: 13px; color: var(--gray); margin-top: 4px; }
+
+  /* ── SLIDE 1: HERO ───────────────────────────────────── */
+  #s1 {
+    background: linear-gradient(135deg, #0D2137 0%, #063D52 60%, #028090 100%);
+    justify-content: center;
+    padding: 40px 28px;
+    position: relative; overflow: hidden;
+  }
+  #s1::before {
+    content: '';
+    position: absolute; top: -80px; right: -80px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(2,195,154,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  #s1::after {
+    content: '';
+    position: absolute; bottom: -60px; left: -60px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(244,162,97,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-family: 'Syne', sans-serif; font-size: 12px;
+    font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--mint); margin-bottom: 16px;
+  }
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 9vw, 64px);
+    font-weight: 800; line-height: 1.0;
+    color: white; margin-bottom: 20px;
+  }
+  .hero-title span { color: var(--mint); }
+  .hero-sub {
+    font-size: 16px; color: rgba(255,255,255,0.65);
+    line-height: 1.6; max-width: 520px; margin-bottom: 32px;
+  }
+  .hero-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-size: 13px; padding: 6px 14px;
+    border-radius: 999px; font-weight: 500;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.8);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* ── SLIDE 2: SITUATION ──────────────────────────────── */
+  #s2 { background: var(--offwht); padding: 28px; gap: 16px; }
+  .s2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .profile-card {
+    background: white; border-radius: 16px;
+    padding: 20px; box-shadow: 0 4px 24px rgba(13,33,55,0.09);
+  }
+  .profile-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 12px;
+  }
+  .profile-name {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 16px; color: var(--navy); margin-bottom: 12px;
+  }
+  .profile-row {
+    display: flex; gap: 8px; align-items: flex-start;
+    margin-bottom: 8px; font-size: 13px; line-height: 1.4;
+  }
+  .profile-row .lbl { font-weight: 600; color: var(--teal); white-space: nowrap; }
+  .profile-row .val { color: var(--gray); }
+  .insight-box {
+    background: linear-gradient(135deg, #028090, #02C39A);
+    border-radius: 14px; padding: 18px;
+    color: white; margin-top: 4px;
+  }
+  .insight-title {
+    font-family: 'Syne', sans-serif; font-size: 13px;
+    font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; opacity: 0.8; margin-bottom: 6px;
+  }
+  .insight-text { font-size: 14px; line-height: 1.55; }
+
+  /* ── SLIDE 3: GOOD NEWS ──────────────────────────────── */
+  #s3 { background: var(--offwht); padding: 28px; gap: 16px; }
+  .good-news-banner {
+    background: linear-gradient(135deg, #02C39A, #028090);
+    border-radius: 16px; padding: 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .banner-icon { font-size: 36px; flex-shrink: 0; }
+  .banner-text-title {
+    font-family: 'Syne', sans-serif; font-size: 18px;
+    font-weight: 700; color: white;
+  }
+  .banner-text-sub { font-size: 14px; color: rgba(255,255,255,0.8); margin-top: 3px; }
+  .qualify-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .qualify-card {
+    border-radius: 14px; padding: 16px;
+    border: 2px solid;
+  }
+  .qualify-yes { background: #E8FAF5; border-color: var(--mint); }
+  .qualify-no  { background: #FEF0EE; border-color: var(--red); }
+  .qualify-label {
+    font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;
+  }
+  .qualify-yes .qualify-label { color: var(--mint); }
+  .qualify-no  .qualify-label { color: var(--red); }
+  .qualify-program { font-size: 14px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+  .qualify-reason  { font-size: 12.5px; color: var(--gray); line-height: 1.45; }
+
+  /* ── SLIDE 4: PROGRAM 1 ──────────────────────────────── */
+  #s4 { background: var(--offwht); padding: 28px; gap: 14px; }
+  .deadline-badge {
+    background: var(--red); color: white;
+    border-radius: 12px; padding: 16px 20px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .deadline-date {
+    font-family: 'Syne', sans-serif; font-size: 26px;
+    font-weight: 800; white-space: nowrap;
+  }
+  .deadline-detail { font-size: 13px; opacity: 0.9; line-height: 1.4; }
+  .info-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid rgba(2,128,144,0.1);
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .info-content-title { font-weight: 600; font-size: 14px; color: var(--navy); }
+  .info-content-sub   { font-size: 13px; color: var(--gray); margin-top: 2px; line-height: 1.45; }
+  .warning-note {
+    background: #FFF8E1; border: 1.5px solid var(--gold);
+    border-radius: 12px; padding: 14px 16px;
+    font-size: 13.5px; line-height: 1.55;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+
+  /* ── SLIDE 5: PROGRAM 2 ──────────────────────────────── */
+  #s5 { background: var(--offwht); padding: 28px; gap: 14px; }
+  .org-card {
+    background: white; border-radius: 16px;
+    padding: 18px; box-shadow: 0 4px 20px rgba(13,33,55,0.08);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .org-name {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 15px; color: var(--navy);
+  }
+  .org-phone {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 20px; color: var(--teal);
+    text-decoration: none;
+  }
+  .org-phone:hover { color: var(--mint); }
+  .org-details { font-size: 13px; color: var(--gray); line-height: 1.5; }
+  .highlight-date {
+    background: linear-gradient(135deg, #028090, #021a28);
+    border-radius: 14px; padding: 16px 20px; color: white;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .hd-date {
+    font-family: 'Syne', sans-serif; font-size: 22px;
+    font-weight: 800; text-align: center; white-space: nowrap;
+    flex-shrink: 0; line-height: 1.2;
+  }
+  .hd-text { font-size: 13.5px; line-height: 1.55; opacity: 0.9; }
+
+  /* ── SLIDE 6: VA PATH ────────────────────────────────── */
+  #s6 { background: var(--offwht); padding: 28px; gap: 14px; }
+  .va-explainer {
+    background: linear-gradient(135deg, #0D2137, #063D52);
+    border-radius: 16px; padding: 20px; color: white;
+  }
+  .va-explainer-title {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 16px; margin-bottom: 10px;
+  }
+  .va-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; }
+  .va-row:last-child { margin-bottom: 0; }
+  .va-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); flex-shrink: 0; margin-top: 5px; }
+
+  /* ── SLIDE 7: TASK LIST ──────────────────────────────── */
+  #s7 { background: var(--navy); padding: 28px; gap: 14px; }
+  .task-intro {
+    font-family: 'Syne', sans-serif; color: white;
+    font-size: clamp(20px, 5vw, 28px); font-weight: 700; line-height: 1.2;
+  }
+  .task-intro span { color: var(--mint); }
+  .task-item {
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 16px;
+    display: flex; gap: 14px; align-items: flex-start;
+    cursor: pointer; transition: all 0.25s;
+    user-select: none;
+  }
+  .task-item:hover { background: rgba(255,255,255,0.09); border-color: rgba(2,195,154,0.4); }
+  .task-item.done {
+    background: rgba(2,195,154,0.12);
+    border-color: rgba(2,195,154,0.45);
+  }
+  .task-check {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.3);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.25s;
+    font-size: 14px; color: transparent;
+  }
+  .task-item.done .task-check {
+    background: var(--mint); border-color: var(--mint); color: var(--navy);
+  }
+  .task-num {
+    font-family: 'Syne', sans-serif; font-size: 11px;
+    font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .task-label { font-weight: 600; font-size: 14.5px; color: white; margin-bottom: 3px; }
+  .task-detail { font-size: 12.5px; color: rgba(255,255,255,0.55); line-height: 1.45; }
+  .urgent-tag {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; background: var(--red);
+    color: white; padding: 2px 8px; border-radius: 999px;
+    margin-left: 6px; vertical-align: middle;
+  }
+  .task-progress-wrap {
+    background: rgba(255,255,255,0.1); border-radius: 999px;
+    height: 6px; overflow: hidden;
+  }
+  .task-progress-bar {
+    height: 100%; background: var(--mint); border-radius: 999px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  .task-progress-label {
+    font-size: 12px; color: rgba(255,255,255,0.5);
+    text-align: right; margin-top: 4px;
+  }
+  .celebrate {
+    text-align: center; padding: 16px;
+    font-size: 28px; animation: bounce 0.6s ease;
+    display: none;
+  }
+  .celebrate.show { display: block; }
+  @keyframes bounce {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+  }
+
+  /* ── SLIDE 8: CONTACTS ───────────────────────────────── */
+  #s8 { background: var(--offwht); padding: 28px; gap: 14px; }
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .contact-card {
+    background: white; border-radius: 14px;
+    padding: 16px; box-shadow: 0 3px 16px rgba(13,33,55,0.08);
+    border-left: 4px solid var(--teal);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .contact-card.gold-border { border-left-color: var(--gold); }
+  .contact-card.navy-border { border-left-color: var(--navy); }
+  .contact-card.red-border  { border-left-color: var(--red); }
+  .contact-card.mint-border { border-left-color: var(--mint); }
+  .contact-org  { font-size: 12px; font-weight: 600; color: var(--gray); }
+  .contact-phone {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 18px; color: var(--navy);
+    text-decoration: none;
+  }
+  .contact-phone:hover { color: var(--teal); }
+  .contact-role { font-size: 12px; color: var(--gray); line-height: 1.4; }
+  .closing {
+    background: linear-gradient(135deg, #028090, #02C39A);
+    border-radius: 16px; padding: 20px; text-align: center; color: white;
+  }
+  .closing-title {
+    font-family: 'Syne', sans-serif; font-size: 20px;
+    font-weight: 800; margin-bottom: 6px;
+  }
+  .closing-sub { font-size: 14px; opacity: 0.85; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="shell">
+
+  <!-- PROGRESS BAR -->
+  <div id="prog-wrap"><div id="prog-bar" style="width:12.5%"></div></div>
+
+  <!-- VIEWPORT -->
+  <div id="viewport">
+
+    <!-- SLIDE 1: HERO -->
+    <div class="slide active" id="s1">
+      <div class="hero-eyebrow">Saint Lucie County, Florida · June 2026</div>
+      <h1 class="hero-title">Your<br><span>Housing</span><br>Guide.</h1>
+      <p class="hero-sub">A plain-English breakdown of the programs that can help — what you qualify for, what to do next, and exactly who to call.</p>
+      <div class="hero-chips">
+        <div class="chip">📋 8 slides</div>
+        <div class="chip">✅ Tap tasks to check them off</div>
+        <div class="chip">📞 Real phone numbers</div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: SITUATION -->
+    <div class="slide" id="s2">
+      <div class="slide-header">
+        <div class="tag tag-teal">Your Situation</div>
+        <h2 class="section-title">Two people.<br>One household.</h2>
+      </div>
+      <div class="s2-grid" style="padding:0 28px;">
+        <div class="profile-card">
+          <div class="profile-avatar" style="background:#E0F4F8;">🧑</div>
+          <div class="profile-name">Brother</div>
+          <div class="profile-row"><span class="lbl">Income</span><span class="val">$0 / year</span></div>
+          <div class="profile-row"><span class="lbl">Status</span><span class="val">Household member</span></div>
+          <div class="profile-row"><span class="lbl">Military</span><span class="val">Navy — EPTS discharge</span></div>
+          <div class="profile-row"><span class="lbl">Benefits</span><span class="val">Medicaid + SNAP applied</span></div>
+          <div class="profile-row"><span class="lbl">Health</span><span class="val">Asthma</span></div>
+        </div>
+        <div class="profile-card">
+          <div class="profile-avatar" style="background:#FFF3E0;">👩</div>
+          <div class="profile-name">Mom</div>
+          <div class="profile-row"><span class="lbl">Income</span><span class="val">$74,800 / year</span></div>
+          <div class="profile-row"><span class="lbl">Lease</span><span class="val">Leaseholder</span></div>
+          <div class="profile-row"><span class="lbl">Health</span><span class="val">Asthma</span></div>
+          <div class="profile-row"><span class="lbl">Role</span><span class="val">Provides stable shelter for the household</span></div>
+        </div>
+      </div>
+      <div class="insight-box" style="margin:0 28px;">
+        <div class="insight-title">💡 Key Insight</div>
+        <div class="insight-text">Mom holds the lease — that gives brother a documented address, which actually <strong>helps</strong> him qualify for veteran housing programs. He doesn't need his own lease to get his own assistance.</div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: WHAT YOU QUALIFY FOR -->
+    <div class="slide" id="s3">
+      <div class="slide-header">
+        <div class="tag tag-mint">Eligibility</div>
+        <h2 class="section-title">What you qualify for<br>(honest breakdown)</h2>
+      </div>
+      <div class="qualify-grid" style="padding:0 28px;">
+        <div class="qualify-card qualify-yes">
+          <div class="qualify-label">✅ You Qualify</div>
+          <div class="qualify-program">SSVF Veteran Housing</div>
+          <div class="qualify-reason">$0 income + veteran in household = strong candidate. Mom's lease documents your address.</div>
+        </div>
+        <div class="qualify-card qualify-yes">
+          <div class="qualify-label">✅ You Qualify</div>
+          <div class="qualify-program">CoC Coordinated Entry</div>
+          <div class="qualify-reason">Needs-based, not income-based. Open to all vulnerable household members.</div>
+        </div>
+        <div class="qualify-card qualify-no">
+          <div class="qualify-label">⚠️ Complicated</div>
+          <div class="qualify-program">County Rental Assistance</div>
+          <div class="qualify-reason">Requires applicant's own signed lease. Mom's income ($74,800) also exceeds the limit for joint application.</div>
+        </div>
+        <div class="qualify-card qualify-yes">
+          <div class="qualify-label">✅ Possible</div>
+          <div class="qualify-program">VA Benefits (DD-214)</div>
+          <div class="qualify-reason">Your discharge type needs review by a free VSO — potential compensation and healthcare access.</div>
+        </div>
+      </div>
+      <div class="warning-note" style="margin:0 28px;">
+        <span>🎯</span>
+        <span><strong>Your best path:</strong> SSVF and CoC — both built specifically for situations like yours. Start there before anything else.</span>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: COUNTY PROGRAM -->
+    <div class="slide" id="s4">
+      <div class="slide-header">
+        <div class="tag tag-red">⚠ June 1st Deadline</div>
+        <h2 class="section-title">County Rental Assistance<br>Program</h2>
+      </div>
+      <div style="padding:0 28px; display:flex; flex-direction:column; gap:14px;">
+        <div class="deadline-badge">
+          <div>⏰</div>
+          <div>
+            <div class="deadline-date">June 1 · 8:00 AM</div>
+            <div class="deadline-detail">50 applications only — first-come, first-qualified<br>Apply at stlucieco.gov</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="info-row">
+            <div class="info-icon">💰</div>
+            <div><div class="info-content-title">Up to $7,000 assistance</div><div class="info-content-sub">Covers up to 3 months past-due rent · paid directly to landlord</div></div>
+          </div>
+          <div class="info-row">
+            <div class="info-icon">🏠</div>
+            <div><div class="info-content-title">Move-in costs covered</div><div class="info-content-sub">First month, last month, and security deposit if you get a new lease</div></div>
+          </div>
+          <div class="info-row">
+            <div class="info-icon">📋</div>
+            <div><div class="info-content-title">Who it's for</div><div class="info-content-sub">Must have your own signed lease + documented financial hardship + income ≤ $31,920 (1 person)</div></div>
+          </div>
+        </div>
+        <div class="warning-note">
+          <span>📌</span>
+          <span><strong>Right now:</strong> You don't have your own lease — so this one is off the table unless that changes. But it's worth knowing about if your housing situation shifts. Mom should <strong>not</strong> apply — her income ($74,800) exceeds the limit for any household size that includes her.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: TCHSC COC -->
+    <div class="slide" id="s5">
+      <div class="slide-header">
+        <div class="tag tag-teal">Best Path for You</div>
+        <h2 class="section-title">TCHSC Coordinated Entry<br>— Your Main Route</h2>
+      </div>
+      <div style="padding:0 28px; display:flex; flex-direction:column; gap:12px;">
+        <div class="card" style="border-left:4px solid var(--teal);">
+          <div class="card-label">What it is</div>
+          <div style="font-size:14px; color:var(--gray); line-height:1.6;">Treasure Coast Homeless Services Council (FL-509) runs a needs-based assessment — not a strict income cutoff. They prioritize the most vulnerable, connect you to SSVF funding, and manage the housing pipeline for Saint Lucie County.</div>
+        </div>
+        <div class="highlight-date">
+          <div class="hd-date">June<br>10</div>
+          <div class="hd-text"><strong style="color:var(--mint);">Homeless Prevention Intake Day</strong><br>2nd Tuesday of every month · Starts 8:00 AM<br>This is the meeting you need to be at.</div>
+        </div>
+        <div class="org-card">
+          <div class="org-name">📍 United Against Poverty — St. Lucie</div>
+          <a class="org-phone" href="tel:7724688543">(772) 468-8543</a>
+          <div class="org-details">2520 Orange Avenue, Fort Pierce, FL 34947<br>Mon–Fri · 8:00 AM – 6:00 PM<br><strong>Closest CoC access point to you</strong></div>
+        </div>
+        <div class="org-card">
+          <div class="org-name">📞 Main TCHSC Line (SSVF Veteran Housing)</div>
+          <a class="org-phone" href="tel:7722139040">(772) 213-9040</a>
+          <div class="org-details">Mon–Fri · 8:30 AM – 4:30 PM · tchelpspot.org</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: VA PATH -->
+    <div class="slide" id="s6">
+      <div class="slide-header">
+        <div class="tag tag-navy">Veteran Benefits</div>
+        <h2 class="section-title">Your DD-214 Is the<br>Key to Everything</h2>
+      </div>
+      <div style="padding:0 28px; display:flex; flex-direction:column; gap:14px;">
+        <div class="va-explainer">
+          <div class="va-explainer-title">Why your discharge type matters</div>
+          <div class="va-row"><div class="va-dot"></div><div>Your discharge was "EPTS" — medical condition that existed before service. This is <strong style="color:var(--mint);">not dishonorable</strong>, which means most VA and housing programs are still open to you.</div></div>
+          <div class="va-row"><div class="va-dot"></div><div>If the condition worsened during service, you may still qualify for VA disability compensation — a VSO can evaluate this for free.</div></div>
+          <div class="va-row"><div class="va-dot"></div><div>Your asthma can be filed separately as a potential service-connected condition regardless of what caused the discharge.</div></div>
+        </div>
+        <div class="card">
+          <div class="card-label">Free VSO — St. Lucie County Veterans Services</div>
+          <a class="org-phone" href="tel:7723375670" style="font-size:22px;">(772) 337-5670</a>
+          <div class="card-note">They pull your DD-214, check your discharge character, and file any VA benefit claims at zero cost to you. This appointment should happen <strong>this week.</strong></div>
+        </div>
+        <div class="warning-note">
+          <span>🔑</span>
+          <span>If you've lost your DD-214, call the <strong>National Archives: 1-314-801-0800</strong> — free to request a replacement. You need this document before any VA appointment.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 7: TASK LIST -->
+    <div class="slide" id="s7">
+      <div class="task-intro" style="padding-top:8px;">Your <span>checklist.</span><br>Tap each to mark done.</div>
+      <div id="task-progress-wrap" style="padding:4px 0 2px;">
+        <div class="task-progress-wrap">
+          <div class="task-progress-bar" id="task-prog" style="width:0%"></div>
+        </div>
+        <div class="task-progress-label" id="task-prog-label">0 of 5 complete</div>
+      </div>
+      <div id="task-list" style="display:flex; flex-direction:column; gap:10px;">
+
+        <div class="task-item" data-id="0" onclick="toggleTask(this)">
+          <div class="task-check">✓</div>
+          <div style="flex:1;">
+            <div class="task-num" style="color:var(--gray);">Step 1</div>
+            <div class="task-label">Locate your DD-214 discharge papers</div>
+            <div class="task-detail">Everything starts here. Lost it? Call National Archives free: 1-314-801-0800</div>
+          </div>
+        </div>
+
+        <div class="task-item" data-id="1" onclick="toggleTask(this)">
+          <div class="task-check">✓</div>
+          <div style="flex:1;">
+            <div class="task-num" style="color:var(--red);">Step 2 <span class="urgent-tag">Urgent</span></div>
+            <div class="task-label">Call Veterans Services: (772) 337-5670</div>
+            <div class="task-detail">Free VSO appointment — review DD-214, check discharge character, file VA benefit claims</div>
+          </div>
+        </div>
+
+        <div class="task-item" data-id="2" onclick="toggleTask(this)">
+          <div class="task-check">✓</div>
+          <div style="flex:1;">
+            <div class="task-num" style="color:var(--red);">Step 3 <span class="urgent-tag">Urgent</span></div>
+            <div class="task-label">Call TCHSC SSVF: (772) 213-9040</div>
+            <div class="task-detail">Ask about SSVF veteran housing assistance. Say you're a veteran with $0 income living with family — you qualify on income alone.</div>
+          </div>
+        </div>
+
+        <div class="task-item" data-id="3" onclick="toggleTask(this)">
+          <div class="task-check">✓</div>
+          <div style="flex:1;">
+            <div class="task-num" style="color:var(--red);">Step 4 <span class="urgent-tag">Urgent</span></div>
+            <div class="task-label">Attend CoC Intake — June 10, 8:00 AM</div>
+            <div class="task-detail">United Against Poverty · 2520 Orange Ave, Fort Pierce · (772) 468-8543 · 2nd Tuesday of each month</div>
+          </div>
+        </div>
+
+        <div class="task-item" data-id="4" onclick="toggleTask(this)">
+          <div class="task-check">✓</div>
+          <div style="flex:1;">
+            <div class="task-num" style="color:var(--gray);">Step 5 (if needed)</div>
+            <div class="task-label">Call National Veterans Hotline: 1-877-424-3838</div>
+            <div class="task-detail">Routes to VA housing staff and can fast-track HUD-VASH referrals if local channels are slow</div>
+          </div>
+        </div>
+
+      </div>
+      <div class="celebrate" id="celebrate">🎉 All steps noted! You've got this. 🎉</div>
+    </div>
+
+    <!-- SLIDE 8: CONTACTS -->
+    <div class="slide" id="s8">
+      <div class="slide-header" style="padding-bottom:14px;">
+        <div class="tag tag-mint">Quick Reference</div>
+        <h2 class="section-title">Every number<br>you need.</h2>
+      </div>
+      <div class="contact-grid" style="padding:0 28px;">
+        <div class="contact-card">
+          <div class="contact-org">St. Lucie County</div>
+          <a class="contact-phone" href="tel:7723375670">(772) 337-5670</a>
+          <div class="contact-role">Veterans Services — free VSO, DD-214 review</div>
+        </div>
+        <div class="contact-card mint-border">
+          <div class="contact-org">TCHSC / SSVF</div>
+          <a class="contact-phone" href="tel:7722139040">(772) 213-9040</a>
+          <div class="contact-role">Veteran housing assistance</div>
+        </div>
+        <div class="contact-card navy-border">
+          <div class="contact-org">United Against Poverty</div>
+          <a class="contact-phone" href="tel:7724688543">(772) 468-8543</a>
+          <div class="contact-role">CoC access · June 10 intake · 8am–6pm</div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-org">St. Lucie Community Services</div>
+          <a class="contact-phone" href="tel:7724621777">(772) 462-1777</a>
+          <div class="contact-role">County rental program questions</div>
+        </div>
+        <div class="contact-card gold-border">
+          <div class="contact-org">National Veterans Hotline</div>
+          <a class="contact-phone" href="tel:18774243838">1-877-424-3838</a>
+          <div class="contact-role">VA housing + HUD-VASH referrals</div>
+        </div>
+        <div class="contact-card red-border">
+          <div class="contact-org">National Archives</div>
+          <a class="contact-phone" href="tel:13148010800">1-314-801-0800</a>
+          <div class="contact-role">Lost DD-214 — free replacement</div>
+        </div>
+      </div>
+      <div class="closing" style="margin:0 28px 4px;">
+        <div class="closing-title">You're not alone in this. 💙</div>
+        <div class="closing-sub">These programs exist for exactly your situation. One call at a time — start with Veterans Services this week.</div>
+      </div>
+    </div>
+
+  </div><!-- /viewport -->
+
+  <!-- NAV -->
+  <div id="nav">
+    <button class="nav-btn" id="btn-prev" onclick="go(-1)" disabled>← Back</button>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div id="dots"></div>
+      <div id="slide-counter">1 / 8</div>
+    </div>
+    <button class="nav-btn" id="btn-next" onclick="go(1)">Next →</button>
+  </div>
+
+</div><!-- /shell -->
+
+<script>
+  let cur = 0;
+  const total = 8;
+  const slides = document.querySelectorAll('.slide');
+  const progBar = document.getElementById('prog-bar');
+  const counter = document.getElementById('slide-counter');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  const dotsEl  = document.getElementById('dots');
+
+  // Build dots
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' on' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  }
+
+  function getDots() { return dotsEl.querySelectorAll('.dot'); }
+
+  function goTo(n) {
+    if (n === cur) return;
+    const dir = n > cur ? 1 : -1;
+
+    // Exit current
+    slides[cur].classList.remove('active');
+    slides[cur].classList.add('exit');
+    const exitIdx = cur;
+    setTimeout(() => {
+      slides[exitIdx].classList.remove('exit');
+      slides[exitIdx].style.transform = `translateX(${dir * 60}px)`;
+    }, 320);
+
+    cur = n;
+
+    // Enter new
+    slides[cur].style.transform = `translateX(${-dir * 60}px)`;
+    slides[cur].style.opacity = '0';
+    slides[cur].style.pointerEvents = 'all';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        slides[cur].style.transition = 'opacity 0.4s ease, transform 0.4s cubic-bezier(.4,0,.2,1)';
+        slides[cur].style.transform = 'translateX(0)';
+        slides[cur].style.opacity = '1';
+        slides[cur].classList.add('active');
+      });
+    });
+
+    // Update UI
+    progBar.style.width = ((cur + 1) / total * 100) + '%';
+    counter.textContent = (cur + 1) + ' / ' + total;
+    btnPrev.disabled = cur === 0;
+    btnNext.disabled = cur === total - 1;
+    btnNext.textContent = cur === total - 1 ? 'Done ✓' : 'Next →';
+    getDots().forEach((d, i) => d.classList.toggle('on', i === cur));
+
+    // Scroll to top
+    slides[cur].scrollTop = 0;
+  }
+
+  function go(dir) { goTo(Math.max(0, Math.min(total - 1, cur + dir))); }
+
+  // Keyboard nav
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   go(-1);
+  });
+
+  // Touch/swipe
+  let touchX = 0;
+  document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+  });
+
+  // Task list
+  const taskState = {};
+  function updateTaskProgress() {
+    const done = Object.values(taskState).filter(Boolean).length;
+    const pct = (done / 5) * 100;
+    document.getElementById('task-prog').style.width = pct + '%';
+    document.getElementById('task-prog-label').textContent = done + ' of 5 complete';
+    const cel = document.getElementById('celebrate');
+    if (done === 5) { cel.classList.add('show'); }
+    else { cel.classList.remove('show'); }
+  }
+  function toggleTask(el) {
+    const id = el.dataset.id;
+    taskState[id] = !taskState[id];
+    el.classList.toggle('done', taskState[id]);
+    updateTaskProgress();
+  }
+
+  // Init
+  slides.forEach((s, i) => {
+    if (i !== 0) { s.style.opacity = '0'; s.style.transform = 'translateX(60px)'; }
+  });
+</script>
+</body>
+</html>
